@@ -1061,7 +1061,7 @@
       </button>
 
       <ul class="nav-links" id="navLinks">
-        <li><a href="#events">Events</a></li>
+        <li id="navEventsItem" style="display: none;"><a href="#events">Events</a></li>
         <li><a href="#about">About</a></li>
         <li><a href="#legacy">Legacy</a></li>
         <li><a href="#research">Research</a></li>
@@ -1105,13 +1105,13 @@
       </p>
 
       <div style="display: flex; gap: 1rem; flex-wrap: wrap; justify-content: center;">
-        <a href="#events" class="hero-cta" id="heroEventsBtn">UPCOMING COLLEGE EVENTS →</a>
-        <a href="#join" class="hero-cta" id="heroJoinBtn" style="background: rgba(0, 240, 255, 0.1); color: var(--neon-cyan); border: 1.5px solid var(--neon-cyan); box-shadow: none;">JOIN OUR RESEARCH CELL →</a>
+        <a href="#events" class="hero-cta" id="heroEventsBtn" style="display: none;">UPCOMING COLLEGE EVENTS →</a>
+        <a href="#join" class="hero-cta" id="heroJoinBtn">JOIN OUR RESEARCH CELL →</a>
       </div>
     </header>
 
-    <!-- 0. LIVE COLLEGE EVENTS SECTION (CONNECTED TO REGISTRATION & PRIVATE PORTAL) -->
-    <section id="events">
+    <!-- 0. LIVE COLLEGE EVENTS SECTION (HIDDEN UNTIL STUDENT MAILS THE CLUB) -->
+    <section id="events" style="display: none;">
       <div class="section-header" style="margin-top: 2.5rem;">
         <span class="section-badge">// Live Schedules &amp; Enrollment</span>
         <h2 class="section-title">Upcoming College Events</h2>
@@ -1973,16 +1973,24 @@
       });
     }
 
-    // Reveal Student Registration button once student mails the club
-    function unlockStudentRegisterBox() {
+    // Reveal Student Registration & College Events ONLY after student mails the club
+    let eventsLoadedOnce = false;
+    function unlockClubSections() {
       const box = document.getElementById('studentRegisterUnlockBox');
+      const eventsSec = document.getElementById('events');
+      const navEvents = document.getElementById('navEventsItem');
+      const heroEventsBtn = document.getElementById('heroEventsBtn');
       if (box) box.style.display = 'block';
-    }
-    if (localStorage.getItem('pharmentia_mail_sent') === '1' || localStorage.getItem('pharmentia_student')) {
-      unlockStudentRegisterBox();
+      if (eventsSec) eventsSec.style.display = 'block';
+      if (navEvents) navEvents.style.display = '';
+      if (heroEventsBtn) heroEventsBtn.style.display = 'inline-flex';
+      if (!eventsLoadedOnce) {
+        eventsLoadedOnce = true;
+        loadWebsiteEvents();
+      }
     }
 
-    // Direct Mail Composition for Membership Invitation (Smart Mobile vs Laptop Detection + Sheet Logging + Unlock Student Register)
+    // Direct Mail Composition for Membership Invitation (Smart Mobile vs Laptop Detection + Sheet Logging + Unlock Portal & Events)
     function handleComposeMail(e) {
       if (e) e.preventDefault();
       const name = document.getElementById('inviteName')?.value.trim() || '';
@@ -1999,10 +2007,10 @@
       }
       if (errBox) errBox.style.display = 'none';
 
-      // Mark mailed & store prefill details so Student Register unlocks for this student
+      // Mark mailed & store prefill details so Student Register and Events unlock for this student
       localStorage.setItem('pharmentia_mail_sent', '1');
       localStorage.setItem('pharmentia_mail_prefill', JSON.stringify({ name, year, studentId }));
-      unlockStudentRegisterBox();
+      unlockClubSections();
 
       const recipient = 'pharmentia.aiktc@gmail.com';
       const rawSubject = 'Application for Membership Invitation - Pharmentia R&D Club';
@@ -2130,7 +2138,10 @@
       }
     }
 
-    loadWebsiteEvents();
+    // Unlock events & student register only if student already mailed the club or is logged in
+    if (localStorage.getItem('pharmentia_mail_sent') === '1' || localStorage.getItem('pharmentia_student')) {
+      unlockClubSections();
+    }
   </script>
 </body>
 </html>

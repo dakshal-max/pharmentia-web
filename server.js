@@ -9,6 +9,7 @@ const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
 const sqlite3 = require('sqlite3').verbose();
 const path = require('path');
+const nodemailer = require('nodemailer');
 
 const app = express();
 const PORT = process.env.PORT || 5000;
@@ -768,6 +769,125 @@ function csvCell(value) {
     return `"${str.replace(/"/g, '""')}"`;
 }
 
+function escapeMailHtml(value) {
+    return String(value == null ? '' : value)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+}
+
+// Confirmation Auto-Reply Mailer (Gmail SMTP via Render env vars: SMTP_USER + SMTP_PASS)
+const SMTP_USER = (process.env.SMTP_USER || 'pharmentia.aiktc@gmail.com').trim();
+const SMTP_PASS = (process.env.SMTP_PASS || '').trim();
+const SITE_PUBLIC_URL = (process.env.SITE_PUBLIC_URL || 'https://httpspharmentia.co.in').replace(/\/$/, '');
+
+const mailTransporter = SMTP_PASS
+    ? nodemailer.createTransport({
+        service: 'gmail',
+        auth: { user: SMTP_USER, pass: SMTP_PASS }
+    })
+    : null;
+
+if (!mailTransporter) {
+    console.warn('ℹ️ SMTP_PASS not set: Confirmation auto-reply emails are disabled until SMTP_USER & SMTP_PASS (Gmail App Password) are configured.');
+}
+
+async function sendAutoReplyEmail({ to, subject, text, html }) {
+    if (!mailTransporter || !to) return false;
+    try {
+        await mailTransporter.sendMail({
+            from: `"Pharmentia R&D Club - AIKTC" <${SMTP_USER}>`,
+            to,
+            subject,
+            text,
+            html
+        });
+        console.log(`✉️ Confirmation auto-reply sent to ${to}`);
+        return true;
+    } catch (err) {
+        console.error('⚠️ Auto-reply email error:', err.message);
+        return false;
+    }
+}
+
+function sendClubWelcomeAutoReply(student) {
+    const portalUrl = `${SITE_PUBLIC_URL}/student-register.html?mode=login`;
+    const eventsUrl = `${SITE_PUBLIC_URL}/index.html#events`;
+    const subject = `Welcome to Pharmentia R&D Club! Membership Confirmed (${student.memberCode})`;
+    const text = [
+        `Dear ${student.fullName},`,
+        '',
+        'Your registration as a student member of Pharmentia R&D Club (AIKTC School of Pharmacy) is officially confirmed!',
+        '',
+        `Member Code: ${student.memberCode}`,
+        `Student ID / Roll No: ${student.studentId}`,
+        `Academic Year: ${student.yearOfStudy}`,
+        `College: ${student.collegeName}`,
+        `Research Interest: ${student.specialization}`,
+        '',
+        `View your Digital Member Card & Event Passes: ${portalUrl}`,
+        `Browse Upcoming College Events: ${eventsUrl}`,
+        '',
+        'Where Ideas Become Innovation,',
+        'Pharmentia R&D Club Committee',
+        'AIKTC School of Pharmacy, New Panvel'
+    ].join('\n');
+
+    const html = `
+      <div style="font-family:Arial,sans-serif;max-width:600px;margin:0 auto;background:#070d18;color:#f1f5f9;padding:28px;border-radius:16px;border:1px solid #00f0ff;">
+        <div style="font-size:12px;letter-spacing:2px;color:#00f0ff;font-weight:bold;">PHARMENTIA R&amp;D CLUB • AIKTC SCHOOL OF PHARMACY</div>
+        <h2 style="color:#ffffff;margin:10px 0;">Club Membership Confirmed</h2>
+        <p style="color:#cbd5e1;line-height:1.6;">Dear <strong>${escapeMailHtml(student.fullName)}</strong>,</p>
+        <p style="color:#cbd5e1;line-height:1.6;">Thank you for registering with <strong>Pharmentia R&amp;D Club</strong>. Your student membership is now active.</p>
+        <div style="background:#0d172a;padding:16px;border-radius:12px;border:1px dashed #00ffa3;margin:18px 0;">
+          <div style="font-size:12px;color:#00ffa3;">OFFICIAL MEMBER CODE</div>
+          <div style="font-size:20px;font-weight:bold;color:#00ffa3;letter-spacing:1px;margin:6px 0;">${escapeMailHtml(student.memberCode)}</div>
+          <div style="font-size:13px;color:#cbd5e1;">Student ID: ${escapeMailHtml(student.studentId)} • ${escapeMailHtml(student.yearOfStudy)}</div>
+          <div style="font-size:13px;color:#94a3b8;">${escapeMailHtml(student.collegeName)} • ${escapeMailHtml(student.specialization)}</div>
+        </div>
+        <p style="margin-top:18px;">
+          <a href="${portalUrl}" style="display:inline-block;background:#00f0ff;color:#030811;padding:10px 18px;border-radius:8px;text-decoration:none;font-weight:bold;">Open Student Member Portal →</a>
+        </p>
+        <p style="font-size:12px;color:#94a3b8;margin-top:22px;">Where Ideas Become Innovation — Pharmentia R&amp;D Club Committee</p>
+      </div>
+    `;
+    return sendAutoReplyEmail({ to: student.email, subject, text, html });
+}
+
+function sendEventPassAutoReply(reg) {
+    const subject = `Event Enrollment Confirmed: ${reg.eventTitle} (${reg.passCode})`;
+    const text = [
+        `Dear ${reg.fullName},`,
+        '',
+        `Your enrollment for "${reg.eventTitle}" is confirmed!`,
+        `Event Pass Code: ${reg.passCode}`,
+        `Date: ${reg.eventDate}${reg.eventTime ? ` (${reg.eventTime})` : ''}`,
+        `Venue: ${reg.venue}`,
+        `Student ID: ${reg.studentId} (${reg.yearOfStudy})`,
+        '',
+        'Please keep this Pass Code ready for check-in at the venue.',
+        '',
+        'Pharmentia R&D Club Committee'
+    ].join('\n');
+    const html = `
+      <div style="font-family:Arial,sans-serif;max-width:600px;margin:0 auto;background:#070d18;color:#f1f5f9;padding:28px;border-radius:16px;border:1px solid #00f0ff;">
+        <div style="font-size:12px;letter-spacing:2px;color:#00f0ff;font-weight:bold;">PHARMENTIA R&amp;D CLUB • EVENT PASS</div>
+        <h2 style="color:#ffffff;margin:10px 0;">${escapeMailHtml(reg.eventTitle)}</h2>
+        <p style="color:#cbd5e1;">Dear <strong>${escapeMailHtml(reg.fullName)}</strong>, your seat is confirmed.</p>
+        <div style="background:#0d172a;padding:16px;border-radius:12px;border:1px dashed #00ffa3;margin:18px 0;">
+          <div style="font-size:12px;color:#00ffa3;">EVENT PASS CODE</div>
+          <div style="font-size:20px;font-weight:bold;color:#00ffa3;letter-spacing:1px;margin:6px 0;">${escapeMailHtml(reg.passCode)}</div>
+          <div style="font-size:13px;color:#cbd5e1;">Date: ${escapeMailHtml(reg.eventDate)}${reg.eventTime ? ` • ${escapeMailHtml(reg.eventTime)}` : ''}</div>
+          <div style="font-size:13px;color:#94a3b8;">Venue: ${escapeMailHtml(reg.venue)}</div>
+        </div>
+        <p style="font-size:12px;color:#94a3b8;">Show this pass code at the registration desk on event day.</p>
+      </div>
+    `;
+    return sendAutoReplyEmail({ to: reg.email, subject, text, html });
+}
+
 // Public Events Endpoints
 app.get('/api/events', async (req, res) => {
     try {
@@ -859,21 +979,25 @@ app.post('/api/events/:id/register', async (req, res) => {
             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
         `, [eventId, passCode, fullName, email, phone, collegeName, yearOfStudy, studentId, teamName, teamMembers]);
 
+        const registrationPayload = {
+            passCode,
+            eventTitle: event.title,
+            eventDate: event.eventDate,
+            eventTime: event.eventTime,
+            venue: event.venue,
+            fullName,
+            email,
+            collegeName,
+            yearOfStudy,
+            studentId,
+            teamName
+        };
+        const autoReplySent = await sendEventPassAutoReply(registrationPayload);
+
         res.status(201).json({
             message: 'Registration confirmed!',
-            registration: {
-                passCode,
-                eventTitle: event.title,
-                eventDate: event.eventDate,
-                eventTime: event.eventTime,
-                venue: event.venue,
-                fullName,
-                email,
-                collegeName,
-                yearOfStudy,
-                studentId,
-                teamName
-            }
+            autoReplySent,
+            registration: registrationPayload
         });
     } catch (err) {
         res.status(500).json({ error: 'Server error while saving registration.' });
@@ -1109,7 +1233,13 @@ app.post('/api/students/register', async (req, res) => {
             specialization
         };
         const token = jwt.sign({ id: student.id, email, role: 'student' }, JWT_SECRET, { expiresIn: '7d' });
-        res.status(201).json({ message: 'Student account registered successfully!', token, student });
+        const autoReplySent = await sendClubWelcomeAutoReply(student);
+        res.status(201).json({
+            message: 'Student account registered successfully!',
+            autoReplySent,
+            token,
+            student
+        });
     } catch (err) {
         res.status(500).json({ error: 'Server error while creating student account.' });
     }

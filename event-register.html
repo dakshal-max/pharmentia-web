@@ -27,6 +27,15 @@
 
     <div id="pageAlert" class="alert alert-error hidden"></div>
 
+    <section id="eventInviteGate" class="glass-card panel hidden" style="max-width: 560px; margin: 2rem auto; text-align: center;">
+      <span class="badge">// Invitation Required</span>
+      <h1 style="font-size: 1.7rem; margin: 0.7rem 0 0.5rem;">Email the Club First to View Events</h1>
+      <p style="color: var(--text-muted); font-size: 0.94rem; margin-bottom: 1.5rem;">
+        College events and event registration open automatically after you send your membership email to <strong>pharmentia.aiktc@gmail.com</strong>.
+      </p>
+      <a href="index.html#join" class="btn-primary" style="width: auto; padding: 0.9rem 1.8rem;">✉ Send Membership Email First →</a>
+    </section>
+
     <div id="registerLayout" class="split-layout hidden">
       <!-- Left Column: Selected Event Details -->
       <aside class="glass-card panel" id="eventDetailsPanel"></aside>
@@ -109,6 +118,7 @@
               Save or screenshot your Pharmentia Event Pass below for entry check-in.
             </p>
             <div class="pass-code" id="passCodeDisplay">PHARM-PASS</div>
+            <div id="eventMailConfirmNotice" class="alert alert-success hidden" style="text-align:left;"></div>
             <div id="passDetails" class="event-info-list" style="text-align: left; background: rgba(7,13,24,0.65); padding: 1rem; border-radius: 12px; margin-top: 0.8rem;"></div>
             <div style="display: flex; gap: 0.8rem; margin-top: 1.2rem; flex-wrap: wrap;">
               <button type="button" onclick="window.print()" class="btn-outline" style="flex: 1;">Print / Save PDF</button>
@@ -240,6 +250,11 @@
 
         const reg = result.registration;
         document.getElementById('passCodeDisplay').textContent = reg.passCode;
+        if (result.autoReplySent) {
+          const notice = document.getElementById('eventMailConfirmNotice');
+          notice.textContent = `A confirmation auto-reply email with your Event Pass has been sent to ${reg.email}.`;
+          notice.classList.remove('hidden');
+        }
         document.getElementById('passDetails').innerHTML = `
           <span>EVENT: ${escapeHtml(reg.eventTitle)}</span>
           <span>DATE: ${escapeHtml(formatEventDate(reg.eventDate))}${reg.eventTime ? ` • ${escapeHtml(reg.eventTime)}` : ''}</span>
@@ -278,8 +293,16 @@
       } catch {}
     }
 
-    prefillFromStudentSession();
-    loadSelectedEvent();
+    const canViewEvents = localStorage.getItem('pharmentia_mail_sent') === '1'
+      || Boolean(localStorage.getItem('pharmentia_student_token'))
+      || params.get('invited') === '1';
+
+    if (!canViewEvents) {
+      document.getElementById('eventInviteGate').classList.remove('hidden');
+    } else {
+      prefillFromStudentSession();
+      loadSelectedEvent();
+    }
   </script>
 </body>
 </html>

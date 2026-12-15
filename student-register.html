@@ -155,6 +155,7 @@
             <span class="badge badge-open">Verified Student Member</span>
             <h2 id="dashName" style="margin-top:0.75rem; color:#fff;">Student Name</h2>
             <div class="pass-code" id="dashMemberCode">PHARM-MEM-001</div>
+            <div id="dashWelcomeBanner" class="alert alert-success hidden"></div>
             <div id="dashProfileMeta" class="event-info-list" style="margin-bottom:0;"></div>
           </div>
         </section>
@@ -321,6 +322,13 @@
         });
         saveStudentSession(res.token, res.student);
         await renderStudentDashboard();
+        const banner = document.getElementById('dashWelcomeBanner');
+        if (banner) {
+          banner.textContent = res.autoReplySent
+            ? `Confirmation auto-reply email sent to ${res.student.email}!`
+            : `Club registration confirmed! Your Member Code ${res.student.memberCode} is now active.`;
+          banner.classList.remove('hidden');
+        }
       } catch (err) {
         showAuthAlert(err.message, true);
       } finally {
@@ -345,6 +353,13 @@
         });
         saveStudentSession(res.token, res.student);
         await renderStudentDashboard();
+        const banner = document.getElementById('dashWelcomeBanner');
+        if (banner) {
+          banner.textContent = res.autoReplySent
+            ? `Confirmation auto-reply email sent to ${res.student.email}!`
+            : `Club registration confirmed! Your Member Code ${res.student.memberCode} is now active.`;
+          banner.classList.remove('hidden');
+        }
       } catch (err) {
         showAuthAlert(err.message, true);
       } finally {
