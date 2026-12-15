@@ -28,12 +28,12 @@
     <div id="pageAlert" class="alert alert-error hidden"></div>
 
     <section id="eventInviteGate" class="glass-card panel hidden" style="max-width: 560px; margin: 2rem auto; text-align: center;">
-      <span class="badge">// Invitation Required</span>
-      <h1 style="font-size: 1.7rem; margin: 0.7rem 0 0.5rem;">Email the Club First to View Events</h1>
+      <span class="badge">// Student Registration Required</span>
+      <h1 style="font-size: 1.7rem; margin: 0.7rem 0 0.5rem;">Complete Student Registration First</h1>
       <p style="color: var(--text-muted); font-size: 0.94rem; margin-bottom: 1.5rem;">
-        College events and event registration open automatically after you send your membership email to <strong>pharmentia.aiktc@gmail.com</strong>.
+        Upcoming college events and event enrollment unlock automatically once you email the club and complete your Student Registration.
       </p>
-      <a href="index.html#join" class="btn-primary" style="width: auto; padding: 0.9rem 1.8rem;">✉ Send Membership Email First →</a>
+      <a id="eventGateActionBtn" href="index.html#join" class="btn-primary" style="width: auto; padding: 0.9rem 1.8rem;">✉ Send Membership Email First →</a>
     </section>
 
     <div id="registerLayout" class="split-layout hidden">
@@ -293,11 +293,16 @@
       } catch {}
     }
 
-    const canViewEvents = localStorage.getItem('pharmentia_mail_sent') === '1'
-      || Boolean(localStorage.getItem('pharmentia_student_token'))
-      || params.get('invited') === '1';
+    const isRegisteredStudent = Boolean(
+      localStorage.getItem('pharmentia_student_token') && localStorage.getItem('pharmentia_student')
+    );
 
-    if (!canViewEvents) {
+    if (!isRegisteredStudent) {
+      const gateBtn = document.getElementById('eventGateActionBtn');
+      if (gateBtn && localStorage.getItem('pharmentia_mail_sent') === '1') {
+        gateBtn.href = 'student-register.html?invited=1';
+        gateBtn.textContent = '🎓 Complete Student Registration →';
+      }
       document.getElementById('eventInviteGate').classList.remove('hidden');
     } else {
       prefillFromStudentSession();

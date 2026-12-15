@@ -1973,14 +1973,18 @@
       });
     }
 
-    // Reveal Student Registration & College Events ONLY after student mails the club
-    let eventsLoadedOnce = false;
-    function unlockClubSections() {
+    // Stage 1: Reveal Student Registration ONLY after student mails the club
+    function unlockStudentRegisterBox() {
       const box = document.getElementById('studentRegisterUnlockBox');
+      if (box) box.style.display = 'block';
+    }
+
+    // Stage 2: Reveal Upcoming College Events ONLY after student completes registration / signs in
+    let eventsLoadedOnce = false;
+    function unlockEventsSection() {
       const eventsSec = document.getElementById('events');
       const navEvents = document.getElementById('navEventsItem');
       const heroEventsBtn = document.getElementById('heroEventsBtn');
-      if (box) box.style.display = 'block';
       if (eventsSec) eventsSec.style.display = 'block';
       if (navEvents) navEvents.style.display = '';
       if (heroEventsBtn) heroEventsBtn.style.display = 'inline-flex';
@@ -1990,7 +1994,7 @@
       }
     }
 
-    // Direct Mail Composition for Membership Invitation (Smart Mobile vs Laptop Detection + Sheet Logging + Unlock Portal & Events)
+    // Direct Mail Composition for Membership Invitation (Smart Mobile vs Laptop Detection + Sheet Logging + Unlock Student Register)
     function handleComposeMail(e) {
       if (e) e.preventDefault();
       const name = document.getElementById('inviteName')?.value.trim() || '';
@@ -2007,10 +2011,10 @@
       }
       if (errBox) errBox.style.display = 'none';
 
-      // Mark mailed & store prefill details so Student Register and Events unlock for this student
+      // Mark mailed & store prefill details so Student Register unlocks (Events remain hidden until registered)
       localStorage.setItem('pharmentia_mail_sent', '1');
       localStorage.setItem('pharmentia_mail_prefill', JSON.stringify({ name, year, studentId }));
-      unlockClubSections();
+      unlockStudentRegisterBox();
 
       const recipient = 'pharmentia.aiktc@gmail.com';
       const rawSubject = 'Application for Membership Invitation - Pharmentia R&D Club';
@@ -2138,9 +2142,15 @@
       }
     }
 
-    // Unlock events & student register only if student already mailed the club or is logged in
-    if (localStorage.getItem('pharmentia_mail_sent') === '1' || localStorage.getItem('pharmentia_student')) {
-      unlockClubSections();
+    // Stage 1: Show Student Register button if student has mailed the club
+    if (localStorage.getItem('pharmentia_mail_sent') === '1') {
+      unlockStudentRegisterBox();
+    }
+
+    // Stage 2: Show Upcoming College Events ONLY after student is registered / signed in
+    if (localStorage.getItem('pharmentia_student_token') && localStorage.getItem('pharmentia_student')) {
+      unlockStudentRegisterBox();
+      unlockEventsSection();
     }
   </script>
 </body>
