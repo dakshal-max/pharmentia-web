@@ -1068,7 +1068,7 @@
         <li><a href="#activities">Activities</a></li>
         <li><a href="#team">Team</a></li>
         <li><a href="#archive">Archive</a></li>
-        <li><a href="student-register.html" class="nav-cta" id="openLoginBtn">STUDENT REGISTER</a></li>
+        <li><a href="#join" class="nav-cta" id="openLoginBtn">JOIN US</a></li>
       </ul>
     </nav>
 
@@ -1106,7 +1106,7 @@
 
       <div style="display: flex; gap: 1rem; flex-wrap: wrap; justify-content: center;">
         <a href="#events" class="hero-cta" id="heroEventsBtn">UPCOMING COLLEGE EVENTS →</a>
-        <a href="student-register.html" class="hero-cta" id="heroJoinBtn" style="background: rgba(0, 240, 255, 0.1); color: var(--neon-cyan); border: 1.5px solid var(--neon-cyan); box-shadow: none;">STUDENT REGISTER →</a>
+        <a href="#join" class="hero-cta" id="heroJoinBtn" style="background: rgba(0, 240, 255, 0.1); color: var(--neon-cyan); border: 1.5px solid var(--neon-cyan); box-shadow: none;">JOIN OUR RESEARCH CELL →</a>
       </div>
     </header>
 
@@ -1662,28 +1662,25 @@
     <section id="join" class="glass-card join-section">
       <span class="section-badge">// Membership &amp; Invitations</span>
       <h2 style="font-size: 2.4rem; margin: 0.4rem 0 1rem; color: #fff;">Join Pharmentia R&amp;D Club</h2>
-      <p style="color: var(--text-muted); max-width: 620px; margin: 0 auto 1.6rem; font-size: 0.98rem; line-height: 1.7;">
-        Are you an AIKTC pharmacy student eager to join research projects, enroll in upcoming college events, or participate in pharmaceutical innovation? Register directly on our Student Portal or send an email invitation to <strong>pharmentia.aiktc@gmail.com</strong>!
+      <p style="color: var(--text-muted); max-width: 620px; margin: 0 auto 2rem; font-size: 0.98rem; line-height: 1.7;">
+        Are you an AIKTC pharmacy student eager to join research projects, master scientific communication, or participate in pharmaceutical innovation? Send your membership invitation email to <strong>pharmentia.aiktc@gmail.com</strong> below to unlock Student Portal Registration!
       </p>
-
-      <div style="display: flex; gap: 1rem; justify-content: center; flex-wrap: wrap; margin-bottom: 2.2rem;">
-        <a href="student-register.html" class="mail-btn" style="margin-bottom: 0; padding: 0.95rem 2.2rem;">🎓 Student Registration Portal →</a>
-        <a href="student-register.html?mode=login" class="glass-card social-card" style="border-color: var(--neon-cyan); color: var(--neon-cyan);">🔑 Student Sign In / My Passes</a>
-      </div>
 
       <!-- Quick Application Form to Compose Email -->
       <div class="glass-card" style="max-width: 580px; margin: 0 auto 2.5rem; padding: 2rem; text-align: left; border-color: rgba(0, 240, 255, 0.28);">
         <h4 style="font-size: 1.15rem; color: var(--neon-cyan); margin-bottom: 1.2rem; text-align: center;">✉ Compose Membership Invitation Email</h4>
         
+        <div id="mailErrorMsg" style="display:none; padding:0.75rem 1rem; border-radius:10px; background:rgba(255,77,109,0.14); border:1px solid rgba(255,77,109,0.4); color:#ffc2cd; font-size:0.86rem; margin-bottom:1rem;"></div>
+
         <div style="display: flex; flex-direction: column; gap: 1rem;">
           <div>
-            <label style="font-size: 0.82rem; color: var(--text-muted); font-family: var(--font-mono); display: block; margin-bottom: 0.4rem;">FULL NAME</label>
+            <label style="font-size: 0.82rem; color: var(--text-muted); font-family: var(--font-mono); display: block; margin-bottom: 0.4rem;">FULL NAME *</label>
             <input type="text" id="inviteName" placeholder="e.g. Ayesha Kazi" style="width: 100%; padding: 0.75rem 1rem; border-radius: 10px; background: rgba(7, 13, 24, 0.85); border: 1px solid var(--glass-border); color: #fff; font-family: var(--font-sans); outline: none;">
           </div>
 
           <div class="form-row-2col">
             <div>
-              <label style="font-size: 0.82rem; color: var(--text-muted); font-family: var(--font-mono); display: block; margin-bottom: 0.4rem;">YEAR OF STUDY</label>
+              <label style="font-size: 0.82rem; color: var(--text-muted); font-family: var(--font-mono); display: block; margin-bottom: 0.4rem;">YEAR OF STUDY *</label>
               <select id="inviteYear" style="width: 100%; padding: 0.75rem 1rem; border-radius: 10px; background: rgba(7, 13, 24, 0.85); border: 1px solid var(--glass-border); color: #fff; font-family: var(--font-sans); outline: none;">
                 <option value="First Year B.Pharm">First Year B.Pharm</option>
                 <option value="Second Year B.Pharm">Second Year B.Pharm</option>
@@ -1692,7 +1689,7 @@
               </select>
             </div>
             <div>
-              <label style="font-size: 0.82rem; color: var(--text-muted); font-family: var(--font-mono); display: block; margin-bottom: 0.4rem;">STUDENT ID / ROLL NO</label>
+              <label style="font-size: 0.82rem; color: var(--text-muted); font-family: var(--font-mono); display: block; margin-bottom: 0.4rem;">STUDENT ID / ROLL NO *</label>
               <input type="text" id="inviteRollNo" placeholder="e.g. 24SOP102" style="width: 100%; padding: 0.75rem 1rem; border-radius: 10px; background: rgba(7, 13, 24, 0.85); border: 1px solid var(--glass-border); color: #fff; font-family: var(--font-sans); outline: none;">
             </div>
           </div>
@@ -1700,6 +1697,19 @@
           <button onclick="handleComposeMail(event)" class="mail-btn" style="width: 100%; border: none; cursor: pointer; justify-content: center; margin-bottom: 0; padding: 1rem; font-size: 1.05rem;">
             ✉ Compose &amp; Send Email Application →
           </button>
+
+          <!-- Revealed ONLY after student mails the club -->
+          <div id="studentRegisterUnlockBox" style="display: none; margin-top: 0.6rem; padding: 1.15rem; border-radius: 14px; background: rgba(0, 255, 163, 0.08); border: 1px solid rgba(0, 255, 163, 0.4); text-align: center;">
+            <div style="font-family: var(--font-mono); font-size: 0.76rem; color: var(--neon-emerald); margin-bottom: 0.45rem; font-weight: 700;">
+              ✓ EMAIL READY — STUDENT PORTAL UNLOCKED
+            </div>
+            <p style="font-size: 0.85rem; color: #cbd5e1; margin-bottom: 0.9rem;">
+              Once you send the email to <strong>pharmentia.aiktc@gmail.com</strong>, proceed below to complete your Student Registration and get your Member ID.
+            </p>
+            <a href="student-register.html?invited=1" class="mail-btn" style="width: 100%; justify-content: center; margin-bottom: 0; padding: 0.9rem 1.2rem; font-size: 0.98rem; background: linear-gradient(135deg, #00ffa3, #00f0ff);">
+              🎓 Open Student Register Page →
+            </a>
+          </div>
         </div>
       </div>
 
@@ -1963,12 +1973,36 @@
       });
     }
 
-    // Direct Mail Composition for Membership Invitation (Smart Mobile vs Laptop Detection + Sheet Logging)
+    // Reveal Student Registration button once student mails the club
+    function unlockStudentRegisterBox() {
+      const box = document.getElementById('studentRegisterUnlockBox');
+      if (box) box.style.display = 'block';
+    }
+    if (localStorage.getItem('pharmentia_mail_sent') === '1' || localStorage.getItem('pharmentia_student')) {
+      unlockStudentRegisterBox();
+    }
+
+    // Direct Mail Composition for Membership Invitation (Smart Mobile vs Laptop Detection + Sheet Logging + Unlock Student Register)
     function handleComposeMail(e) {
       if (e) e.preventDefault();
       const name = document.getElementById('inviteName')?.value.trim() || '';
       const year = document.getElementById('inviteYear')?.value || '';
       const studentId = document.getElementById('inviteRollNo')?.value.trim() || '';
+      const errBox = document.getElementById('mailErrorMsg');
+
+      if (!name || !studentId) {
+        if (errBox) {
+          errBox.textContent = 'Please enter your Full Name and Student ID / Roll No before emailing the club.';
+          errBox.style.display = 'block';
+        }
+        return;
+      }
+      if (errBox) errBox.style.display = 'none';
+
+      // Mark mailed & store prefill details so Student Register unlocks for this student
+      localStorage.setItem('pharmentia_mail_sent', '1');
+      localStorage.setItem('pharmentia_mail_prefill', JSON.stringify({ name, year, studentId }));
+      unlockStudentRegisterBox();
 
       const recipient = 'pharmentia.aiktc@gmail.com';
       const rawSubject = 'Application for Membership Invitation - Pharmentia R&D Club';
