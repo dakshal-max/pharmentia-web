@@ -211,6 +211,9 @@
     }
 
     function saveStudentSession(token, student) {
+      if (!token || !student) {
+        throw new Error('Invalid student session returned by server.');
+      }
       localStorage.setItem(STUDENT_TOKEN_KEY, token);
       localStorage.setItem(STUDENT_PROFILE_KEY, JSON.stringify(student));
     }
@@ -234,15 +237,20 @@
         const data = await apiRequest('/api/students/me', {
           headers: { 'Authorization': `Bearer ${token}` }
         });
-        const s = data.student;
+        const s = data && data.student;
+        if (!s) {
+          throw new Error('Could not load student profile.');
+        }
+        const memberCode = s.memberCode || `PHARM-MEM-${String(s.id || 1).padStart(3, '0')}`;
+        s.memberCode = memberCode;
         localStorage.setItem(STUDENT_PROFILE_KEY, JSON.stringify(s));
 
         document.getElementById('studentAuthSection').classList.add('hidden');
         document.getElementById('studentDashboard').classList.remove('hidden');
         document.getElementById('studentLogoutBtn').classList.remove('hidden');
 
-        document.getElementById('dashName').textContent = s.fullName;
-        document.getElementById('dashMemberCode').textContent = s.memberCode;
+        document.getElementById('dashName').textContent = s.fullName || 'Student Member';
+        document.getElementById('dashMemberCode').textContent = memberCode;
         document.getElementById('dashProfileMeta').innerHTML = `
           <span>STUDENT ID: ${escapeHtml(s.studentId)}</span>
           <span>YEAR: ${escapeHtml(s.yearOfStudy)}</span>
@@ -320,13 +328,17 @@
             password: document.getElementById('regPassword').value
           })
         });
+        if (!res || !res.token || !res.student) {
+          throw new Error('Registration did not return a student profile. Please try again.');
+        }
         saveStudentSession(res.token, res.student);
         await renderStudentDashboard();
         const banner = document.getElementById('dashWelcomeBanner');
         if (banner) {
+          const code = res.student.memberCode || '';
           banner.textContent = res.autoReplySent
-            ? `Confirmation auto-reply email sent to ${res.student.email}!`
-            : `Club registration confirmed! Your Member Code ${res.student.memberCode} is now active.`;
+            ? `Confirmation auto-reply email sent to ${res.student.email || ''}!`
+            : `Club registration confirmed! Your Member Code ${code} is now active.`;
           banner.classList.remove('hidden');
         }
       } catch (err) {
@@ -351,13 +363,14 @@
             password: document.getElementById('loginPassword').value
           })
         });
+        if (!res || !res.token || !res.student) {
+          throw new Error('Login did not return a student profile. Please try again.');
+        }
         saveStudentSession(res.token, res.student);
         await renderStudentDashboard();
         const banner = document.getElementById('dashWelcomeBanner');
         if (banner) {
-          banner.textContent = res.autoReplySent
-            ? `Confirmation auto-reply email sent to ${res.student.email}!`
-            : `Club registration confirmed! Your Member Code ${res.student.memberCode} is now active.`;
+          banner.textContent = `Welcome back, ${res.student.fullName || 'Member'}!`;
           banner.classList.remove('hidden');
         }
       } catch (err) {

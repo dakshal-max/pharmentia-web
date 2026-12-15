@@ -103,6 +103,10 @@ async function apiRequest(url, options = {}) {
   } catch {
     throw new Error('Cannot connect to the Pharmentia server. Run "npm start" and open http://localhost:5000.');
   }
+  const contentType = response.headers.get('content-type') || '';
+  if (!contentType.includes('application/json')) {
+    throw new Error(`Server returned an unexpected response (${response.status}). Please wait a minute if Render is still deploying and try again.`);
+  }
   const data = await response.json().catch(() => ({}));
   if (!response.ok) {
     throw new Error(data.error || `Request failed (${response.status})`);
