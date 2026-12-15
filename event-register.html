@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Event Enrollment | Pharmentia R&amp;D Club</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="portal.css">
+</head>
+<body>
+  <div class="glow-sphere glow-cyan"></div>
+  <div class="glow-sphere glow-violet"></div>
+
+  <div class="container">
+    <nav class="glass-card topbar">
+      <a href="index.html" class="brand">
+        <div class="brand-mark">P</div>
+        <div class="brand-title">
+          <strong>PHARMENTIA</strong>
+          <span>EVENT ENROLLMENT</span>
+        </div>
+      </a>
+      <a href="index.html" class="nav-back">← All Events</a>
+    </nav>
+
+    <div id="pageAlert" class="alert alert-error hidden"></div>
+
+    <div id="registerLayout" class="split-layout hidden">
+      <!-- Left Column: Selected Event Details -->
+      <aside class="glass-card panel" id="eventDetailsPanel"></aside>
+
+      <!-- Right Column: Student Enrollment Form & Pass -->
+      <section class="glass-card panel">
+        <div id="formContainer">
+          <span class="badge">// Student Registration</span>
+          <h2 style="margin: 0.6rem 0 0.3rem; font-size: 1.55rem;">Enroll for This Event</h2>
+          <p id="autofillHint" style="color: var(--text-muted); font-size: 0.9rem; margin-bottom: 1.4rem;">
+            Fill in your academic details accurately to generate your official Pharmentia event pass, or <a href="student-register.html?mode=login" style="color:var(--neon-cyan);">sign in as a Student Member</a> to auto-fill.
+          </p>
+
+          <div id="formError" class="alert alert-error hidden"></div>
+
+          <form id="enrollForm" class="form-stack">
+            <div>
+              <label class="field-label" for="fullName">Full Name *</label>
+              <input class="field-input" type="text" id="fullName" required placeholder="e.g. Ayesha Kazi">
+            </div>
+
+            <div class="form-row-2">
+              <div>
+                <label class="field-label" for="email">Email Address *</label>
+                <input class="field-input" type="email" id="email" required placeholder="e.g. student@aiktc.ac.in">
+              </div>
+              <div>
+                <label class="field-label" for="phone">WhatsApp / Phone *</label>
+                <input class="field-input" type="tel" id="phone" required placeholder="e.g. 9876543210">
+              </div>
+            </div>
+
+            <div>
+              <label class="field-label" for="collegeName">College / Institute Name *</label>
+              <input class="field-input" type="text" id="collegeName" required value="AIKTC School of Pharmacy">
+            </div>
+
+            <div class="form-row-2">
+              <div>
+                <label class="field-label" for="yearOfStudy">Academic Year *</label>
+                <select class="field-input" id="yearOfStudy" required>
+                  <option value="First Year B.Pharm">First Year B.Pharm</option>
+                  <option value="Second Year B.Pharm">Second Year B.Pharm</option>
+                  <option value="Third Year B.Pharm">Third Year B.Pharm</option>
+                  <option value="Final Year B.Pharm">Final Year B.Pharm</option>
+                  <option value="M.Pharm">M.Pharm</option>
+                  <option value="Other / Alumni">Other / Alumni</option>
+                </select>
+              </div>
+              <div>
+                <label class="field-label" for="studentId">Student ID / Roll No *</label>
+                <input class="field-input" type="text" id="studentId" required placeholder="e.g. 24SOP102">
+              </div>
+            </div>
+
+            <!-- Team fields shown dynamically if event is marked as a Team Event -->
+            <div id="teamFields" class="form-stack hidden">
+              <div>
+                <label class="field-label" for="teamName">Team Name (Optional for Solo)</label>
+                <input class="field-input" type="text" id="teamName" placeholder="e.g. Team BioSynth">
+              </div>
+              <div>
+                <label class="field-label" for="teamMembers">Teammate Names (Comma separated)</label>
+                <input class="field-input" type="text" id="teamMembers" placeholder="e.g. Anas Memon, Tasneem Lokhandwala">
+              </div>
+            </div>
+
+            <button type="submit" id="submitBtn" class="btn-primary" style="margin-top: 0.4rem;">
+              Confirm Event Enrollment →
+            </button>
+          </form>
+        </div>
+
+        <!-- Success Confirmation Pass -->
+        <div id="confirmationContainer" class="hidden">
+          <div class="pass-box">
+            <span class="badge badge-open">Enrollment Confirmed</span>
+            <h2 style="margin-top: 0.8rem; color: #fff;">You Are Registered!</h2>
+            <p style="color: var(--text-muted); font-size: 0.9rem; margin-top: 0.35rem;">
+              Save or screenshot your Pharmentia Event Pass below for entry check-in.
+            </p>
+            <div class="pass-code" id="passCodeDisplay">PHARM-PASS</div>
+            <div id="passDetails" class="event-info-list" style="text-align: left; background: rgba(7,13,24,0.65); padding: 1rem; border-radius: 12px; margin-top: 0.8rem;"></div>
+            <div style="display: flex; gap: 0.8rem; margin-top: 1.2rem; flex-wrap: wrap;">
+              <button type="button" onclick="window.print()" class="btn-outline" style="flex: 1;">Print / Save PDF</button>
+              <a href="index.html" class="btn-primary" style="flex: 1;">Back to Events</a>
+            </div>
+          </div>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <script src="portal-utils.js"></script>
+  <script>
+    const params = new URLSearchParams(window.location.search);
+    const eventId = params.get('id');
+    let activeEvent = null;
+
+    function showPageError(msg) {
+      const box = document.getElementById('pageAlert');
+      box.textContent = msg;
+      box.classList.remove('hidden');
+    }
+
+    async function loadSelectedEvent() {
+      if (!eventId) {
+        showPageError('No event selected. Please open this page by clicking an event card.');
+        return;
+      }
+
+      try {
+        const data = await apiRequest(`/api/events/${encodeURIComponent(eventId)}`);
+        activeEvent = data.event;
+        renderEventSidebar(activeEvent);
+        document.getElementById('registerLayout').classList.remove('hidden');
+      } catch (err) {
+        showPageError(err.message);
+      }
+    }
+
+    function renderEventSidebar(ev) {
+      const panel = document.getElementById('eventDetailsPanel');
+      const badge = getRegistrationBadge(ev);
+      const agenda = Array.isArray(ev.scheduleItems) ? ev.scheduleItems : [];
+
+      panel.innerHTML = `
+        ${renderPosterMarkup(ev)}
+        <div class="event-meta">
+          <span class="badge">${escapeHtml(ev.category)}</span>
+          <span class="badge ${badge.cls}">${escapeHtml(badge.text)}</span>
+          ${ev.isTeamEvent ? '<span class="badge">Team / Solo</span>' : ''}
+        </div>
+        <h1 style="font-size: 1.65rem; margin-bottom: 0.7rem; color: #fff;">${escapeHtml(ev.title)}</h1>
+        <p style="color: var(--text-muted); margin-bottom: 1.1rem;">${escapeHtml(ev.description)}</p>
+        <div class="event-info-list">
+          <span>DATE: ${escapeHtml(formatDateRange(ev.eventDate, ev.endDate))}${ev.eventTime ? ` (${escapeHtml(ev.eventTime)})` : ''}</span>
+          <span>VENUE: ${escapeHtml(ev.venue)}</span>
+          <span>SEATS: ${escapeHtml(renderSeatText(ev))}</span>
+          ${ev.regOpensAt ? `<span>OPENS: ${escapeHtml(formatDateTimeDisplay(ev.regOpensAt))}</span>` : ''}
+          ${ev.regClosesAt ? `<span>DEADLINE: ${escapeHtml(formatDateTimeDisplay(ev.regClosesAt))}</span>` : ''}
+        </div>
+        ${agenda.length ? `
+          <div style="margin-bottom: 1rem;">
+            <div style="font-family: var(--font-mono); font-size: 0.74rem; color: var(--neon-cyan); margin-bottom: 0.45rem;">PROGRAM SCHEDULE</div>
+            <div class="agenda-list">
+              ${agenda.map((s) => `
+                <div class="agenda-item">
+                  <span class="agenda-time">${escapeHtml(s.time || 'TBA')}</span>
+                  <span>${escapeHtml(s.activity)}</span>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+        ` : ''}
+        ${ev.guidelines ? `
+          <div style="padding: 1rem; border-radius: 12px; background: rgba(0, 240, 255, 0.05); border: 1px solid rgba(0, 240, 255, 0.16);">
+            <div style="font-family: var(--font-mono); font-size: 0.74rem; color: var(--neon-cyan); margin-bottom: 0.35rem;">GUIDELINES</div>
+            <p style="font-size: 0.88rem; color: #cbd5e1; margin: 0;">${escapeHtml(ev.guidelines)}</p>
+          </div>
+        ` : ''}
+      `;
+
+      if (ev.isTeamEvent) {
+        document.getElementById('teamFields').classList.remove('hidden');
+      }
+
+      if (!badge.canEnroll) {
+        const submitBtn = document.getElementById('submitBtn');
+        submitBtn.disabled = true;
+        submitBtn.textContent = badge.text;
+        const formErr = document.getElementById('formError');
+        const reasonMap = {
+          upcoming: `Registrations open on ${formatDateTimeDisplay(ev.regOpensAt)}.`,
+          deadline_passed: 'The registration deadline for this event has passed.',
+          full: 'Maximum seat capacity reached for this event.',
+          closed: 'Registrations for this event have been closed by the organizing committee.'
+        };
+        formErr.textContent = reasonMap[ev.registrationState] || reasonMap.closed;
+        formErr.classList.remove('hidden');
+      }
+    }
+
+    document.getElementById('enrollForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      if (!activeEvent) return;
+
+      const formErr = document.getElementById('formError');
+      const submitBtn = document.getElementById('submitBtn');
+      formErr.classList.add('hidden');
+      submitBtn.disabled = true;
+      submitBtn.textContent = 'Submitting Enrollment...';
+
+      const payload = {
+        fullName: document.getElementById('fullName').value.trim(),
+        email: document.getElementById('email').value.trim(),
+        phone: document.getElementById('phone').value.trim(),
+        collegeName: document.getElementById('collegeName').value.trim(),
+        yearOfStudy: document.getElementById('yearOfStudy').value,
+        studentId: document.getElementById('studentId').value.trim(),
+        teamName: document.getElementById('teamName').value.trim(),
+        teamMembers: document.getElementById('teamMembers').value.trim()
+      };
+
+      try {
+        const result = await apiRequest(`/api/events/${encodeURIComponent(activeEvent.id)}/register`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+
+        const reg = result.registration;
+        document.getElementById('passCodeDisplay').textContent = reg.passCode;
+        document.getElementById('passDetails').innerHTML = `
+          <span>EVENT: ${escapeHtml(reg.eventTitle)}</span>
+          <span>DATE: ${escapeHtml(formatEventDate(reg.eventDate))}${reg.eventTime ? ` • ${escapeHtml(reg.eventTime)}` : ''}</span>
+          <span>VENUE: ${escapeHtml(reg.venue)}</span>
+          <span>STUDENT: ${escapeHtml(reg.fullName)} (${escapeHtml(reg.studentId)})</span>
+          <span>YEAR: ${escapeHtml(reg.yearOfStudy)}</span>
+          <span>COLLEGE: ${escapeHtml(reg.collegeName)}</span>
+          ${reg.teamName ? `<span>TEAM: ${escapeHtml(reg.teamName)}</span>` : ''}
+        `;
+
+        document.getElementById('formContainer').classList.add('hidden');
+        document.getElementById('confirmationContainer').classList.remove('hidden');
+      } catch (err) {
+        formErr.textContent = err.message;
+        formErr.classList.remove('hidden');
+        submitBtn.disabled = false;
+        submitBtn.textContent = 'Confirm Event Enrollment →';
+      }
+    });
+
+    function prefillFromStudentSession() {
+      try {
+        const saved = localStorage.getItem('pharmentia_student');
+        if (!saved) return;
+        const s = JSON.parse(saved);
+        if (s.fullName) document.getElementById('fullName').value = s.fullName;
+        if (s.email) document.getElementById('email').value = s.email;
+        if (s.phone) document.getElementById('phone').value = s.phone;
+        if (s.collegeName) document.getElementById('collegeName').value = s.collegeName;
+        if (s.yearOfStudy) document.getElementById('yearOfStudy').value = s.yearOfStudy;
+        if (s.studentId) document.getElementById('studentId').value = s.studentId;
+        const hint = document.getElementById('autofillHint');
+        if (hint && s.fullName) {
+          hint.innerHTML = `Auto-filled from your Student Member profile (<strong>${escapeHtml(s.fullName)}</strong>). <a href="student-register.html" style="color:var(--neon-cyan);">View My Passes →</a>`;
+        }
+      } catch {}
+    }
+
+    prefillFromStudentSession();
+    loadSelectedEvent();
+  </script>
+</body>
+</html>

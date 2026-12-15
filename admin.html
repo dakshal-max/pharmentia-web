@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Private Committee Portal | Pharmentia R&amp;D Club</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="portal.css">
+</head>
+<body>
+  <div class="glow-sphere glow-cyan"></div>
+  <div class="glow-sphere glow-violet"></div>
+
+  <div class="container">
+    <nav class="glass-card topbar">
+      <a href="admin.html" class="brand">
+        <div class="brand-mark">P</div>
+        <div class="brand-title">
+          <strong>PHARMENTIA</strong>
+          <span>PRIVATE ADMIN PORTAL</span>
+        </div>
+      </a>
+      <div style="display:flex; gap:0.75rem; align-items:center; flex-wrap:wrap;">
+        <a href="add-event.html" class="btn-outline">+ Add &amp; Schedule Event</a>
+        <a href="index.html" class="nav-back">Public Events</a>
+        <button id="logoutBtn" type="button" class="btn-outline btn-danger hidden">Logout</button>
+      </div>
+    </nav>
+
+    <!-- LOCKED STATE: ADMIN LOGIN -->
+    <section id="loginSection" class="glass-card panel" style="max-width: 460px; margin: 2rem auto;">
+      <span class="badge">// Restricted Access</span>
+      <h1 style="font-size: 1.7rem; margin: 0.6rem 0 0.35rem;">Committee Admin Login</h1>
+      <p style="color: var(--text-muted); font-size: 0.9rem; margin-bottom: 1.4rem;">
+        Authorized Pharmentia coordinators only. Log in to schedule college events and manage student enrollments.
+      </p>
+
+      <div id="loginError" class="alert alert-error hidden"></div>
+
+      <form id="adminLoginForm" class="form-stack">
+        <div>
+          <label class="field-label" for="adminEmail">Admin Email</label>
+          <input class="field-input" type="email" id="adminEmail" required placeholder="admin@pharmentia.co.in">
+        </div>
+        <div>
+          <label class="field-label" for="adminPassword">Password</label>
+          <input class="field-input" type="password" id="adminPassword" required placeholder="Enter admin password">
+        </div>
+        <button type="submit" id="loginBtn" class="btn-primary">Unlock Private Portal →</button>
+      </form>
+    </section>
+
+    <!-- UNLOCKED STATE: ADMIN DASHBOARD -->
+    <main id="dashboardSection" class="hidden form-stack" style="gap:1.5rem;">
+      <div class="glass-card panel" style="display:flex; justify-content:space-between; align-items:center; gap:1rem; flex-wrap:wrap;">
+        <div>
+          <span class="badge">// Event Management</span>
+          <h1 style="font-size: 1.65rem; margin-top: 0.45rem;">College Events &amp; Schedules</h1>
+          <p style="color:var(--text-muted); font-size:0.9rem;">Create a new event schedule, edit timings, or view enrolled students.</p>
+        </div>
+        <div style="display:flex; gap:0.75rem; flex-wrap:wrap;">
+          <button type="button" onclick="loadAdminEvents()" class="btn-outline">Refresh</button>
+          <a href="add-event.html" class="btn-primary" style="width:auto;">+ Add &amp; Schedule Event →</a>
+        </div>
+      </div>
+
+      <div class="glass-card panel">
+        <div class="table-wrap">
+          <table class="portal-table">
+            <thead>
+              <tr>
+                <th>Event &amp; Schedule</th>
+                <th>Enrolled</th>
+                <th>Visibility / Enrollment</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody id="adminEventsBody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div id="registrationsPanel" class="glass-card panel hidden">
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:1rem; flex-wrap:wrap; margin-bottom:1rem;">
+          <div>
+            <span class="badge badge-open">Student List</span>
+            <h3 id="regPanelTitle" style="margin-top:0.35rem;">Registrations</h3>
+          </div>
+          <button type="button" id="downloadCsvBtn" class="btn-outline">Download CSV</button>
+        </div>
+        <div class="table-wrap">
+          <table class="portal-table">
+            <thead>
+              <tr>
+                <th>Pass Code</th>
+                <th>Student</th>
+                <th>College / Year</th>
+                <th>Contact</th>
+              </tr>
+            </thead>
+            <tbody id="regTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="glass-card panel">
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:1rem; flex-wrap:wrap; margin-bottom:1rem;">
+          <div>
+            <span class="badge">// Member Directory</span>
+            <h3 style="margin-top:0.35rem;">Registered Student Members</h3>
+          </div>
+          <button type="button" onclick="loadRegisteredStudents()" class="btn-outline">Refresh Members</button>
+        </div>
+        <div class="table-wrap">
+          <table class="portal-table">
+            <thead>
+              <tr>
+                <th>Member Code</th>
+                <th>Student</th>
+                <th>College / Year</th>
+                <th>Interest / Contact</th>
+              </tr>
+            </thead>
+            <tbody id="adminStudentsBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <script src="portal-utils.js"></script>
+  <script>
+    let currentRegEventId = null;
+
+    function getPublishBadge(ev) {
+      if (ev.status === 'draft') return '<span class="badge badge-draft">Draft</span>';
+      if (ev.status === 'scheduled' && !ev.isLive) {
+        return `<span class="badge badge-scheduled">Scheduled: ${escapeHtml(formatDateTimeDisplay(ev.publishAt))}</span>`;
+      }
+      const reg = getRegistrationBadge(ev);
+      return `<span class="badge ${reg.cls}">Live • ${escapeHtml(reg.text)}</span>`;
+    }
+
+    async function loadAdminEvents() {
+      const tbody = document.getElementById('adminEventsBody');
+      try {
+        const data = await apiRequest('/api/admin/events', { headers: adminAuthHeaders() });
+        const events = data.events || [];
+        if (events.length === 0) {
+          tbody.innerHTML = '<tr><td colspan="4" style="color:var(--text-muted);">No events created yet. Click "+ Add &amp; Schedule Event" above.</td></tr>';
+          return;
+        }
+
+        tbody.innerHTML = events.map((ev) => `
+          <tr>
+            <td>
+              <strong>${escapeHtml(ev.title)}</strong><br>
+              <span style="font-size:0.78rem; color:var(--text-muted);">
+                ${escapeHtml(formatDateRange(ev.eventDate, ev.endDate))}${ev.eventTime ? ` • ${escapeHtml(ev.eventTime)}` : ''} • ${escapeHtml(ev.category)}
+              </span>
+            </td>
+            <td style="font-family:var(--font-mono);">${Number(ev.registeredCount || 0)}${ev.maxSeats > 0 ? `/${ev.maxSeats}` : ''}</td>
+            <td>${getPublishBadge(ev)}</td>
+            <td>
+              <div style="display:flex; gap:0.4rem; flex-wrap:wrap;">
+                <a href="add-event.html?edit=${encodeURIComponent(ev.id)}" class="btn-outline">Edit / Schedule</a>
+                ${ev.isLive ? `<a href="event-register.html?id=${encodeURIComponent(ev.id)}" target="_blank" class="btn-outline">Enroll Page</a>` : ''}
+                <button type="button" onclick="viewRegistrations(${Number(ev.id)})" class="btn-outline">Students</button>
+                <button type="button" onclick="toggleEvent(${Number(ev.id)})" class="btn-outline">${ev.isOpen ? 'Close' : 'Reopen'}</button>
+                <button type="button" onclick="deleteEvent(${Number(ev.id)})" class="btn-outline btn-danger">Delete</button>
+              </div>
+            </td>
+          </tr>
+        `).join('');
+      } catch (err) {
+        tbody.innerHTML = `<tr><td colspan="4" style="color:var(--danger);">${escapeHtml(err.message)}</td></tr>`;
+      }
+    }
+
+    async function toggleEvent(id) {
+      await apiRequest(`/api/events/${id}/toggle`, { method: 'PATCH', headers: adminAuthHeaders() });
+      loadAdminEvents();
+    }
+
+    async function deleteEvent(id) {
+      if (!confirm('Delete this event and all of its enrollments?')) return;
+      await apiRequest(`/api/events/${id}`, { method: 'DELETE', headers: adminAuthHeaders() });
+      if (currentRegEventId === id) {
+        document.getElementById('registrationsPanel').classList.add('hidden');
+      }
+      loadAdminEvents();
+    }
+
+    async function viewRegistrations(id) {
+      currentRegEventId = id;
+      const panel = document.getElementById('registrationsPanel');
+      const tbody = document.getElementById('regTableBody');
+      const data = await apiRequest(`/api/events/${id}/registrations`, { headers: adminAuthHeaders() });
+
+      document.getElementById('regPanelTitle').textContent = `${data.event.title} (${data.registrations.length})`;
+      if (data.registrations.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="4" style="color:var(--text-muted);">No students enrolled yet.</td></tr>';
+      } else {
+        tbody.innerHTML = data.registrations.map((r) => `
+          <tr>
+            <td style="font-family:var(--font-mono); color:var(--neon-emerald);">${escapeHtml(r.passCode)}</td>
+            <td>
+              <strong>${escapeHtml(r.fullName)}</strong><br>
+              <span style="font-size:0.78rem; color:var(--text-muted);">ID: ${escapeHtml(r.studentId)}${r.teamName ? ` • Team: ${escapeHtml(r.teamName)}` : ''}</span>
+            </td>
+            <td>${escapeHtml(r.collegeName)}<br><span style="font-size:0.78rem; color:var(--text-muted);">${escapeHtml(r.yearOfStudy)}</span></td>
+            <td>${escapeHtml(r.email)}<br><span style="font-size:0.78rem; color:var(--text-muted);">${escapeHtml(r.phone)}</span></td>
+          </tr>
+        `).join('');
+      }
+      panel.classList.remove('hidden');
+    }
+
+    document.getElementById('downloadCsvBtn').addEventListener('click', async () => {
+      if (!currentRegEventId) return;
+      const res = await fetch(resolveApiUrl(`/api/events/${currentRegEventId}/registrations.csv`), {
+        headers: { 'Authorization': `Bearer ${getAdminToken()}` }
+      });
+      if (!res.ok) return;
+      const blob = await res.blob();
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `event-${currentRegEventId}-registrations.csv`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+    });
+
+    async function loadRegisteredStudents() {
+      const tbody = document.getElementById('adminStudentsBody');
+      try {
+        const data = await apiRequest('/api/admin/students', { headers: adminAuthHeaders() });
+        const students = data.students || [];
+        if (students.length === 0) {
+          tbody.innerHTML = '<tr><td colspan="4" style="color:var(--text-muted);">No students have registered on student-register.html yet.</td></tr>';
+          return;
+        }
+        tbody.innerHTML = students.map((s) => `
+          <tr>
+            <td style="font-family:var(--font-mono); color:var(--neon-cyan);">${escapeHtml(s.memberCode)}</td>
+            <td>
+              <strong>${escapeHtml(s.fullName)}</strong><br>
+              <span style="font-size:0.78rem; color:var(--text-muted);">ID: ${escapeHtml(s.studentId)}</span>
+            </td>
+            <td>${escapeHtml(s.collegeName)}<br><span style="font-size:0.78rem; color:var(--text-muted);">${escapeHtml(s.yearOfStudy)}</span></td>
+            <td>${escapeHtml(s.specialization)}<br><span style="font-size:0.78rem; color:var(--text-muted);">${escapeHtml(s.email)} • ${escapeHtml(s.phone)}</span></td>
+          </tr>
+        `).join('');
+      } catch (err) {
+        tbody.innerHTML = `<tr><td colspan="4" style="color:var(--danger);">${escapeHtml(err.message)}</td></tr>`;
+      }
+    }
+
+    initAdminPortalAuth({
+      onUnlock: () => {
+        loadAdminEvents();
+        loadRegisteredStudents();
+      }
+    });
+  </script>
+</body>
+</html>

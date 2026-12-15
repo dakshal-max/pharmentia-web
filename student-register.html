@@ -1,0 +1,350 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Student Registration | Pharmentia R&amp;D Club</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="portal.css">
+</head>
+<body>
+  <div class="glow-sphere glow-cyan"></div>
+  <div class="glow-sphere glow-violet"></div>
+
+  <div class="container">
+    <nav class="glass-card topbar">
+      <a href="index.html" class="brand">
+        <div class="brand-mark">P</div>
+        <div class="brand-title">
+          <strong>PHARMENTIA</strong>
+          <span>STUDENT REGISTRATION</span>
+        </div>
+      </a>
+      <div style="display:flex; gap:0.75rem; align-items:center; flex-wrap:wrap;">
+        <a href="index.html#events" class="nav-back">Events Section</a>
+        <a href="index.html" class="nav-back">← Main Website</a>
+        <button id="studentLogoutBtn" type="button" class="btn-outline btn-danger hidden">Sign Out</button>
+      </div>
+    </nav>
+
+    <!-- AUTH VIEW: REGISTER OR SIGN IN -->
+    <section id="studentAuthSection" class="split-layout">
+      <div class="glass-card panel">
+        <span class="badge">// Pharmentia Membership</span>
+        <h1 style="font-size: 1.85rem; margin: 0.65rem 0 0.5rem;">Student Portal Registration</h1>
+        <p style="color: var(--text-muted); font-size: 0.94rem; margin-bottom: 1.25rem;">
+          Create your official Pharmentia R&amp;D Club student profile once to get a digital Member ID, auto-fill college event forms, and track all your event passes in one place.
+        </p>
+        <div class="section-block">
+          <div class="section-heading">Member Benefits</div>
+          <div class="event-info-list" style="margin-bottom:0;">
+            <span>01 // Unique Pharmentia Member Code (PHARM-MEM)</span>
+            <span>02 // One-click auto-fill on Event Enrollment pages</span>
+            <span>03 // Digital Pass Vault for all registered workshops</span>
+            <span>04 // Access to Research &amp; Literature circles at AIKTC</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="glass-card panel">
+        <div style="display:flex; gap:0.6rem; margin-bottom:1.25rem;">
+          <button type="button" id="tabRegisterBtn" class="btn-primary" style="flex:1;">Register Student</button>
+          <button type="button" id="tabLoginBtn" class="btn-outline" style="flex:1; font-size:0.9rem;">Sign In</button>
+        </div>
+
+        <div id="studentAuthAlert" class="alert hidden"></div>
+
+        <!-- Register Form -->
+        <form id="studentRegisterForm" class="form-stack">
+          <div>
+            <label class="field-label" for="regName">Full Name *</label>
+            <input class="field-input" type="text" id="regName" required placeholder="e.g. Ayesha Kazi">
+          </div>
+
+          <div class="form-row-2">
+            <div>
+              <label class="field-label" for="regEmail">Email Address *</label>
+              <input class="field-input" type="email" id="regEmail" required placeholder="e.g. student@aiktc.ac.in">
+            </div>
+            <div>
+              <label class="field-label" for="regPhone">WhatsApp / Phone *</label>
+              <input class="field-input" type="tel" id="regPhone" required placeholder="e.g. 9876543210">
+            </div>
+          </div>
+
+          <div>
+            <label class="field-label" for="regCollege">College / Institute *</label>
+            <input class="field-input" type="text" id="regCollege" required value="AIKTC School of Pharmacy">
+          </div>
+
+          <div class="form-row-2">
+            <div>
+              <label class="field-label" for="regYear">Academic Year *</label>
+              <select class="field-input" id="regYear" required>
+                <option value="First Year B.Pharm">First Year B.Pharm</option>
+                <option value="Second Year B.Pharm">Second Year B.Pharm</option>
+                <option value="Third Year B.Pharm">Third Year B.Pharm</option>
+                <option value="Final Year B.Pharm">Final Year B.Pharm</option>
+                <option value="M.Pharm">M.Pharm</option>
+                <option value="Other / Alumni">Other / Alumni</option>
+              </select>
+            </div>
+            <div>
+              <label class="field-label" for="regStudentId">Student ID / Roll No *</label>
+              <input class="field-input" type="text" id="regStudentId" required placeholder="e.g. 24SOP102">
+            </div>
+          </div>
+
+          <div class="form-row-2">
+            <div>
+              <label class="field-label" for="regSpec">Research Interest</label>
+              <select class="field-input" id="regSpec">
+                <option value="Pharmaceutics & Formulation">Pharmaceutics &amp; Formulation</option>
+                <option value="Pharmacology">Pharmacology</option>
+                <option value="Pharmaceutical Chemistry">Pharmaceutical Chemistry</option>
+                <option value="Pharmacognosy & Herbal">Pharmacognosy &amp; Herbal</option>
+                <option value="Quality Assurance">Quality Assurance</option>
+                <option value="Scientific Writing">Scientific Writing</option>
+              </select>
+            </div>
+            <div>
+              <label class="field-label" for="regPassword">Create Password *</label>
+              <input class="field-input" type="password" id="regPassword" required minlength="6" placeholder="Min. 6 characters">
+            </div>
+          </div>
+
+          <button type="submit" id="regSubmitBtn" class="btn-primary">Create Student Account →</button>
+        </form>
+
+        <!-- Sign In Form -->
+        <form id="studentLoginForm" class="form-stack hidden">
+          <div>
+            <label class="field-label" for="loginIdentifier">Email or Student ID *</label>
+            <input class="field-input" type="text" id="loginIdentifier" required placeholder="e.g. student@aiktc.ac.in or 24SOP102">
+          </div>
+          <div>
+            <label class="field-label" for="loginPassword">Password *</label>
+            <input class="field-input" type="password" id="loginPassword" required placeholder="Enter your password">
+          </div>
+          <button type="submit" id="loginSubmitBtn" class="btn-primary">Sign In to Student Portal →</button>
+        </form>
+      </div>
+    </section>
+
+    <!-- LOGGED-IN VIEW: MEMBER CARD + EVENT PASSES -->
+    <main id="studentDashboard" class="hidden form-stack" style="gap:1.8rem;">
+      <div class="split-layout">
+        <!-- Digital Member Card -->
+        <section class="glass-card panel">
+          <div class="pass-box" style="text-align:left;">
+            <span class="badge badge-open">Verified Student Member</span>
+            <h2 id="dashName" style="margin-top:0.75rem; color:#fff;">Student Name</h2>
+            <div class="pass-code" id="dashMemberCode">PHARM-MEM-001</div>
+            <div id="dashProfileMeta" class="event-info-list" style="margin-bottom:0;"></div>
+          </div>
+        </section>
+
+        <!-- My Registered Event Passes -->
+        <section class="glass-card panel">
+          <span class="badge">// My Event Passes</span>
+          <h2 style="font-size:1.4rem; margin:0.55rem 0 1rem;">Events You Enrolled In</h2>
+          <div id="myEnrollmentsList" class="form-stack"></div>
+        </section>
+      </div>
+
+      <!-- Live Upcoming Events Quick Enroll -->
+      <section class="glass-card panel">
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:1rem; flex-wrap:wrap; margin-bottom:1.25rem;">
+          <div>
+            <span class="badge">// College Events</span>
+            <h2 style="font-size:1.45rem; margin-top:0.4rem;">Enroll in Upcoming Events</h2>
+          </div>
+          <a href="index.html#events" class="btn-outline">View on Main Website →</a>
+        </div>
+        <div id="studentEventsGrid" class="events-grid"></div>
+      </section>
+    </main>
+  </div>
+
+  <script src="portal-utils.js"></script>
+  <script>
+    const STUDENT_TOKEN_KEY = 'pharmentia_student_token';
+    const STUDENT_PROFILE_KEY = 'pharmentia_student';
+
+    const tabReg = document.getElementById('tabRegisterBtn');
+    const tabLogin = document.getElementById('tabLoginBtn');
+    const regForm = document.getElementById('studentRegisterForm');
+    const loginForm = document.getElementById('studentLoginForm');
+    const authAlert = document.getElementById('studentAuthAlert');
+
+    function setAuthTab(mode) {
+      authAlert.className = 'alert hidden';
+      const isReg = mode === 'register';
+      regForm.classList.toggle('hidden', !isReg);
+      loginForm.classList.toggle('hidden', isReg);
+      tabReg.className = isReg ? 'btn-primary' : 'btn-outline';
+      tabLogin.className = isReg ? 'btn-outline' : 'btn-primary';
+    }
+
+    tabReg.addEventListener('click', () => setAuthTab('register'));
+    tabLogin.addEventListener('click', () => setAuthTab('login'));
+
+    function showAuthAlert(msg, isError = true) {
+      authAlert.textContent = msg;
+      authAlert.className = `alert ${isError ? 'alert-error' : 'alert-success'}`;
+    }
+
+    function saveStudentSession(token, student) {
+      localStorage.setItem(STUDENT_TOKEN_KEY, token);
+      localStorage.setItem(STUDENT_PROFILE_KEY, JSON.stringify(student));
+    }
+
+    function clearStudentSession() {
+      localStorage.removeItem(STUDENT_TOKEN_KEY);
+      localStorage.removeItem(STUDENT_PROFILE_KEY);
+      document.getElementById('studentAuthSection').classList.remove('hidden');
+      document.getElementById('studentDashboard').classList.add('hidden');
+      document.getElementById('studentLogoutBtn').classList.add('hidden');
+    }
+
+    async function renderStudentDashboard() {
+      const token = localStorage.getItem(STUDENT_TOKEN_KEY);
+      if (!token) {
+        clearStudentSession();
+        return;
+      }
+
+      try {
+        const data = await apiRequest('/api/students/me', {
+          headers: { 'Authorization': `Bearer ${token}` }
+        });
+        const s = data.student;
+        localStorage.setItem(STUDENT_PROFILE_KEY, JSON.stringify(s));
+
+        document.getElementById('studentAuthSection').classList.add('hidden');
+        document.getElementById('studentDashboard').classList.remove('hidden');
+        document.getElementById('studentLogoutBtn').classList.remove('hidden');
+
+        document.getElementById('dashName').textContent = s.fullName;
+        document.getElementById('dashMemberCode').textContent = s.memberCode;
+        document.getElementById('dashProfileMeta').innerHTML = `
+          <span>STUDENT ID: ${escapeHtml(s.studentId)}</span>
+          <span>YEAR: ${escapeHtml(s.yearOfStudy)}</span>
+          <span>COLLEGE: ${escapeHtml(s.collegeName)}</span>
+          <span>INTEREST: ${escapeHtml(s.specialization)}</span>
+          <span>EMAIL: ${escapeHtml(s.email)}</span>
+        `;
+
+        const enrollBox = document.getElementById('myEnrollmentsList');
+        const enrollments = data.enrollments || [];
+        if (enrollments.length === 0) {
+          enrollBox.innerHTML = '<p style="color:var(--text-muted); font-size:0.9rem;">You have not enrolled in any college event yet. Pick an event below to register!</p>';
+        } else {
+          enrollBox.innerHTML = enrollments.map((en) => `
+            <div class="agenda-item" style="justify-content:space-between; flex-wrap:wrap;">
+              <div>
+                <strong>${escapeHtml(en.eventTitle)}</strong><br>
+                <span style="font-size:0.78rem; color:var(--text-muted);">${escapeHtml(formatDateRange(en.eventDate, en.endDate))} • ${escapeHtml(en.venue)}</span>
+              </div>
+              <span class="badge badge-open">${escapeHtml(en.passCode)}</span>
+            </div>
+          `).join('');
+        }
+
+        const eventsData = await apiRequest('/api/events');
+        const evGrid = document.getElementById('studentEventsGrid');
+        const events = eventsData.events || [];
+        if (events.length === 0) {
+          evGrid.innerHTML = '<p style="color:var(--text-muted);">No live college events at the moment.</p>';
+        } else {
+          evGrid.innerHTML = events.map((ev) => {
+            const badge = getRegistrationBadge(ev);
+            return `
+              <a href="event-register.html?id=${encodeURIComponent(ev.id)}" class="glass-card event-card">
+                <div>
+                  <div class="event-meta">
+                    <span class="badge">${escapeHtml(ev.category)}</span>
+                    <span class="badge ${badge.cls}">${escapeHtml(badge.text)}</span>
+                  </div>
+                  <h3>${escapeHtml(ev.title)}</h3>
+                  <div class="event-info-list">
+                    <span>DATE: ${escapeHtml(formatDateRange(ev.eventDate, ev.endDate))}</span>
+                    <span>VENUE: ${escapeHtml(ev.venue)}</span>
+                    <span>SEATS: ${escapeHtml(renderSeatText(ev))}</span>
+                  </div>
+                </div>
+                <span class="btn-primary">${badge.canEnroll ? 'Quick Enroll (Auto-Filled) →' : 'View Details →'}</span>
+              </a>
+            `;
+          }).join('');
+        }
+      } catch {
+        clearStudentSession();
+      }
+    }
+
+    regForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const btn = document.getElementById('regSubmitBtn');
+      btn.disabled = true;
+      authAlert.className = 'alert hidden';
+
+      try {
+        const res = await apiRequest('/api/students/register', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            fullName: document.getElementById('regName').value.trim(),
+            email: document.getElementById('regEmail').value.trim(),
+            phone: document.getElementById('regPhone').value.trim(),
+            collegeName: document.getElementById('regCollege').value.trim(),
+            yearOfStudy: document.getElementById('regYear').value,
+            studentId: document.getElementById('regStudentId').value.trim(),
+            specialization: document.getElementById('regSpec').value,
+            password: document.getElementById('regPassword').value
+          })
+        });
+        saveStudentSession(res.token, res.student);
+        await renderStudentDashboard();
+      } catch (err) {
+        showAuthAlert(err.message, true);
+      } finally {
+        btn.disabled = false;
+      }
+    });
+
+    loginForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const btn = document.getElementById('loginSubmitBtn');
+      btn.disabled = true;
+      authAlert.className = 'alert hidden';
+
+      try {
+        const res = await apiRequest('/api/students/login', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            identifier: document.getElementById('loginIdentifier').value.trim(),
+            password: document.getElementById('loginPassword').value
+          })
+        });
+        saveStudentSession(res.token, res.student);
+        await renderStudentDashboard();
+      } catch (err) {
+        showAuthAlert(err.message, true);
+      } finally {
+        btn.disabled = false;
+      }
+    });
+
+    document.getElementById('studentLogoutBtn').addEventListener('click', clearStudentSession);
+
+    if (new URLSearchParams(window.location.search).get('mode') === 'login') {
+      setAuthTab('login');
+    }
+    renderStudentDashboard();
+  </script>
+</body>
+</html>
