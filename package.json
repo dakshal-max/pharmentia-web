@@ -1,8 +1,11 @@
 {
   "name": "pharmentia-website-",
   "version": "1.0.0",
-  "description": "",
-  "main": "script.js",
+  "description": "Pharmentia R&D Club - AIKTC School of Pharmacy",
+  "main": "server.js",
+  "engines": {
+    "node": ">=22.5.0"
+  },
   "scripts": {
     "start": "node server.js",
     "test": "echo \"Error: no test specified\" && exit 1"
@@ -16,7 +19,6 @@
     "cors": "^2.8.6",
     "express": "^5.2.1",
     "jsonwebtoken": "^9.0.3",
-    "nodemailer": "^10.6.7",
-    "sqlite3": "^6.0.1"
+    "nodemailer": "^10.6.7"
   }
 }

@@ -7,7 +7,7 @@ const express = require('express');
 const cors = require('cors');
 const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
-const sqlite3 = require('sqlite3').verbose();
+const { DatabaseSync } = require('node:sqlite');
 const path = require('path');
 const nodemailer = require('nodemailer');
 
@@ -32,14 +32,53 @@ app.use(cors());
 app.use(express.json({ limit: '10mb' }));
 app.use(express.static(__dirname));
 
-// Initialize SQLite Database
+// Initialize Built-in SQLite Database (Node 22.5+ / Node 24 — zero native GLIBC issues on Render)
 const dbPath = path.join(__dirname, 'pharmentia.db');
-const db = new sqlite3.Database(dbPath, (err) => {
-    if (err) {
-        console.error('❌ Error connecting to SQLite database:', err.message);
-    } else {
-        console.log('✅ Connected to SQLite database at pharmentia.db');
+const rawDb = new DatabaseSync(dbPath);
+rawDb.exec('PRAGMA foreign_keys = ON;');
+console.log('✅ Connected to SQLite database at pharmentia.db');
+
+function normalizeSqlParams(params) {
+    return Array.isArray(params) ? params.map(v => (v === undefined ? null : v)) : [];
+}
+
+// Lightweight callback-compatible wrapper so existing sqlite3 queries run seamlessly
+const db = {
+    serialize(fn) {
+        if (typeof fn === 'function') fn();
+    },
+    run(sql, params, cb) {
+        if (typeof params === 'function') { cb = params; params = []; }
+        try {
+            const info = rawDb.prepare(sql).run(...normalizeSqlParams(params));
+            const ctx = { lastID: Number(info.lastInsertRowid || 0), changes: Number(info.changes || 0) };
+            if (cb) cb.call(ctx, null);
+        } catch (err) {
+            if (cb) cb(err);
+        }
+    },
+    get(sql, params, cb) {
+        if (typeof params === 'function') { cb = params; params = []; }
+        try {
+            const row = rawDb.prepare(sql).get(...normalizeSqlParams(params));
+            if (cb) cb(null, row ? { ...row } : undefined);
+        } catch (err) {
+            if (cb) cb(err);
+        }
+    },
+    all(sql, params, cb) {
+        if (typeof params === 'function') { cb = params; params = []; }
+        try {
+            const rows = rawDb.prepare(sql).all(...normalizeSqlParams(params)).map(r => ({ ...r }));
+            if (cb) cb(null, rows);
+        } catch (err) {
+            if (cb) cb(err);
+        }
     }
+};
+
+app.get('/api/health', (req, res) => {
+    res.json({ ok: true, service: 'pharmentia-api' });
 });
 
 // Create/Migrate Students Table
@@ -1321,7 +1360,7 @@ app.get('/api/admin/students', requireAdmin, async (req, res) => {
 });
 
 // Start Server
-app.listen(PORT, () => {
+app.listen(PORT, '0.0.0.0', () => {
     console.log(`=======================================================`);
     console.log(`🚀 Pharmentia REST API Server running on port ${PORT}`);
     console.log(`🌐 API Base URL: http://localhost:${PORT}/api/auth/login`);

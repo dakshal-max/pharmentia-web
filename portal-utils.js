@@ -85,12 +85,18 @@ function getRegistrationBadge(ev) {
   return { text: 'Closed', cls: 'badge-closed', canEnroll: false };
 }
 
+const PRODUCTION_API_BASE = 'https://pharmentia-web-2.onrender.com';
+
 function resolveApiUrl(url) {
   if (!url.startsWith('/')) return url;
   const { protocol, hostname, port } = window.location;
   const isLocalHost = hostname === 'localhost' || hostname === '127.0.0.1';
   if (protocol === 'file:' || (isLocalHost && port && port !== '5000' && port !== '5050')) {
     return `http://localhost:5000${url}`;
+  }
+  // When hosted on custom domain / Static Site (httpspharmentia.co.in), route API calls to Render Web Service
+  if (!isLocalHost && !hostname.includes('pharmentia-web-2.onrender.com')) {
+    return `${PRODUCTION_API_BASE}${url}`;
   }
   return url;
 }
@@ -101,11 +107,16 @@ async function apiRequest(url, options = {}) {
   try {
     response = await fetch(targetUrl, options);
   } catch {
-    throw new Error('Cannot connect to the Pharmentia server. Run "npm start" and open http://localhost:5000.');
+    throw new Error('Cannot connect to the Pharmentia server. If running on Render free tier, wait 20-30s for server wake-up and try again.');
+  }
+  // Retry once automatically if Render free instance returns 502/503 while waking from sleep
+  if ((response.status === 502 || response.status === 503) && (!options.method || options.method === 'GET')) {
+    await new Promise((r) => setTimeout(r, 2500));
+    response = await fetch(targetUrl, options).catch(() => response);
   }
   const contentType = response.headers.get('content-type') || '';
   if (!contentType.includes('application/json')) {
-    throw new Error(`Server returned an unexpected response (${response.status}). Please wait a minute if Render is still deploying and try again.`);
+    throw new Error(`Server returned an unexpected response (${response.status}). Please wait a moment and try again.`);
   }
   const data = await response.json().catch(() => ({}));
   if (!response.ok) {

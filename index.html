@@ -2033,7 +2033,7 @@
       // 1. Log entry to Express backend server
       const payload = { name: name || 'Anonymous', year: year || 'N/A', studentId: studentId || 'N/A', recipient: recipient, timestamp: new Date().toISOString() };
       try {
-        fetch('/api/applications', {
+        fetch(resolveApiUrl('/api/applications'), {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify(payload)
