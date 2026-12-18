@@ -1180,49 +1180,69 @@
       </div>
     </section>
 
-    <!-- 2. LEGACY PART: 2025 - 2026 TIMELINE -->
+    <!-- 2. LEGACY PART: 2025 - 2026 & DYNAMIC HOSTED EVENT MILESTONES -->
     <section id="legacy">
       <div class="section-header">
         <span class="section-badge">// Progression &amp; Milestones</span>
-        <h2 class="section-title">Our Legacy: 2025 – 2026</h2>
+        <h2 class="section-title" id="legacyMainTitle">Our Legacy: 2025 – 2026</h2>
       </div>
 
-      <div class="timeline">
-        <div class="timeline-item left" data-animate="timeline">
-          <div class="timeline-dot"></div>
-          <div class="glass-card timeline-content">
-            <span class="timeline-year">25/09/2025</span>
-            <h4>Pharmabazz 1.0</h4>
-            <p>Intercollegiate Pharmacy-Focused Pitching Competition. Students from different colleges participated and presented their ideas before a panel of judges from the pharmaceutical field.</p>
-          </div>
-        </div>
+      <!-- 2027 - 2028 Hosted Events Timeline (Auto-promoted to top once 2027 starts) -->
+      <div id="legacy2027Wrap" style="display: none; margin-bottom: 3rem;">
+        <h3 id="legacy2027Heading" style="text-align: center; font-family: var(--font-mono); font-size: 1rem; color: var(--neon-cyan); letter-spacing: 0.1em; margin-bottom: 1.2rem; text-transform: uppercase;">
+          2027 – 2028 Milestones &amp; Hosted Events
+        </h3>
+        <div class="timeline" id="timeline2027"></div>
+      </div>
 
-        <div class="timeline-item right" data-animate="timeline">
-          <div class="timeline-dot"></div>
-          <div class="glass-card timeline-content">
-            <span class="timeline-year">06/11/2025</span>
-            <h4>Ink your innovation workshop</h4>
-            <p>The session aimed to develop awareness about scientific communication and encourage students to explore research and scientific writing.</p>
+      <!-- 2025 - 2026 Inaugural Legacy + Hosted Events -->
+      <div id="legacy2025Wrap">
+        <h3 id="legacy2025SubHeading" style="display: none; text-align: center; font-family: var(--font-mono); font-size: 0.95rem; color: var(--text-muted); letter-spacing: 0.1em; margin-bottom: 1.2rem; text-transform: uppercase;">
+          2025 – 2026 Inaugural Milestones
+        </h3>
+        <div class="timeline" id="timeline2025">
+          <div class="timeline-item left" data-animate="timeline">
+            <div class="timeline-dot"></div>
+            <div class="glass-card timeline-content">
+              <span class="timeline-year">25/09/2025</span>
+              <h4>Pharmabazz 1.0</h4>
+              <p>Intercollegiate Pharmacy-Focused Pitching Competition. Students from different colleges participated and presented their ideas before a panel of judges from the pharmaceutical field.</p>
+            </div>
           </div>
-        </div>
 
-        <div class="timeline-item left" data-animate="timeline">
-          <div class="timeline-dot"></div>
-          <div class="glass-card timeline-content">
-            <span class="timeline-year">06/12/2025</span>
-            <h4>Cosmoprof</h4>
-            <p>The initiative encouraged students to understand emerging areas within pharmaceutical and cosmetic sciences and broaden their exposure beyond conventional academic learning.</p>
+          <div class="timeline-item right" data-animate="timeline">
+            <div class="timeline-dot"></div>
+            <div class="glass-card timeline-content">
+              <span class="timeline-year">06/11/2025</span>
+              <h4>Ink your innovation workshop</h4>
+              <p>The session aimed to develop awareness about scientific communication and encourage students to explore research and scientific writing.</p>
+            </div>
           </div>
-        </div>
 
-        <div class="timeline-item right" data-animate="timeline">
-          <div class="timeline-dot"></div>
-          <div class="glass-card timeline-content">
-            <span class="timeline-year">28/03/2026</span>
-            <h4>Graphical abstract workshop</h4>
-            <p>An intercollegiate workshop on graphical abstracts was conducted to introduce students to the concept and preparation of graphical abstracts.</p>
+          <div class="timeline-item left" data-animate="timeline">
+            <div class="timeline-dot"></div>
+            <div class="glass-card timeline-content">
+              <span class="timeline-year">06/12/2025</span>
+              <h4>Cosmoprof</h4>
+              <p>The initiative encouraged students to understand emerging areas within pharmaceutical and cosmetic sciences and broaden their exposure beyond conventional academic learning.</p>
+            </div>
+          </div>
+
+          <div class="timeline-item right" data-animate="timeline">
+            <div class="timeline-dot"></div>
+            <div class="glass-card timeline-content">
+              <span class="timeline-year">28/03/2026</span>
+              <h4>Graphical abstract workshop</h4>
+              <p>An intercollegiate workshop on graphical abstracts was conducted to introduce students to the concept and preparation of graphical abstracts.</p>
+            </div>
           </div>
         </div>
+      </div>
+
+      <!-- Future Years (2029+) Hosted Events -->
+      <div id="legacyFutureWrap" style="display: none; margin-top: 3rem;">
+        <h3 id="legacyFutureHeading" style="text-align: center; font-family: var(--font-mono); font-size: 1rem; color: var(--neon-emerald); letter-spacing: 0.1em; margin-bottom: 1.2rem; text-transform: uppercase;"></h3>
+        <div class="timeline" id="timelineFuture"></div>
       </div>
     </section>
 
@@ -2094,6 +2114,137 @@
       } catch(e) {}
     }
 
+    // Shared fetch promise so Legacy Milestones and #events don't duplicate network requests
+    let cachedEventsPromise = null;
+    function fetchPublicEvents() {
+      if (!cachedEventsPromise) {
+        cachedEventsPromise = apiRequest('/api/events').catch((err) => {
+          cachedEventsPromise = null;
+          throw err;
+        });
+      }
+      return cachedEventsPromise;
+    }
+
+    function formatTimelineDate(isoDate) {
+      if (!isoDate || !/^\d{4}-\d{2}-\d{2}$/.test(isoDate)) return isoDate || 'TBA';
+      const [y, m, d] = isoDate.split('-');
+      return `${d}/${m}/${y}`;
+    }
+
+    function buildMilestoneItemHtml(ev, side) {
+      const dateText = ev.endDate && ev.endDate !== ev.eventDate
+        ? `${formatTimelineDate(ev.eventDate)} – ${formatTimelineDate(ev.endDate)}`
+        : formatTimelineDate(ev.eventDate);
+      const timePart = ev.eventTime ? ` • ${ev.eventTime}` : '';
+      return `
+        <div class="timeline-item ${side} dynamic-milestone" data-animate="timeline">
+          <div class="timeline-dot"></div>
+          <div class="glass-card timeline-content">
+            <span class="timeline-year">${escapeHtml(dateText)}${escapeHtml(timePart)} • ${escapeHtml(ev.category || 'EVENT')}</span>
+            <h4>${escapeHtml(ev.title)}</h4>
+            <p>${escapeHtml(ev.description)}</p>
+            <div style="font-family:var(--font-mono); font-size:0.76rem; color:var(--neon-cyan); margin-top:0.55rem;">
+              📍 ${escapeHtml(ev.venue)}
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    // Automatically promote Legacy heading to 2027 - 2028 once 2027 starts & render every hosted event into Milestones
+    async function loadLegacyMilestones() {
+      const currentYear = new Date().getFullYear();
+      const mainTitle = document.getElementById('legacyMainTitle');
+      const wrap2027 = document.getElementById('legacy2027Wrap');
+      const heading2027 = document.getElementById('legacy2027Heading');
+      const timeline2027 = document.getElementById('timeline2027');
+      const wrap2025 = document.getElementById('legacy2025Wrap');
+      const subHeading2025 = document.getElementById('legacy2025SubHeading');
+      const timeline2025 = document.getElementById('timeline2025');
+      const wrapFuture = document.getElementById('legacyFutureWrap');
+      const headingFuture = document.getElementById('legacyFutureHeading');
+      const timelineFuture = document.getElementById('timelineFuture');
+
+      if (!timeline2025 || !timeline2027) return;
+
+      if (currentYear >= 2027) {
+        if (mainTitle) mainTitle.textContent = 'Our Legacy: 2027 – 2028';
+        if (wrap2027 && wrap2025 && wrap2027.parentNode) {
+          wrap2027.parentNode.insertBefore(wrap2027, wrap2025);
+        }
+        if (wrap2027) wrap2027.style.display = 'block';
+        if (heading2027) heading2027.style.display = 'none';
+        if (subHeading2025) subHeading2025.style.display = 'block';
+      } else if (wrap2027 && wrap2025 && wrap2027.parentNode) {
+        // Before 2027 starts, keep 2025-2026 directly under the main heading and 2027-2028 below it
+        wrap2027.parentNode.insertBefore(wrap2025, wrap2027);
+      }
+
+      let events = [];
+      try {
+        const data = await fetchPublicEvents();
+        events = data.events || [];
+      } catch {
+        // Keep static milestones intact if backend is waking up
+        return;
+      }
+
+      // Clear previously injected dynamic items before rendering
+      timeline2025.querySelectorAll('.dynamic-milestone').forEach((el) => el.remove());
+
+      const events2025_2026 = [];
+      const events2027_2028 = [];
+      const eventsFuture = [];
+
+      events.forEach((ev) => {
+        const yr = parseInt(String(ev.eventDate || '').slice(0, 4), 10) || currentYear;
+        if (yr <= 2026) events2025_2026.push(ev);
+        else if (yr <= 2028) events2027_2028.push(ev);
+        else eventsFuture.push(ev);
+      });
+
+      // Append any 2025-2026 portal events after the 4 static milestones
+      const baseCount2025 = timeline2025.querySelectorAll('.timeline-item').length;
+      if (events2025_2026.length > 0) {
+        const html2025 = events2025_2026.map((ev, idx) =>
+          buildMilestoneItemHtml(ev, (baseCount2025 + idx) % 2 === 0 ? 'left' : 'right')
+        ).join('');
+        timeline2025.insertAdjacentHTML('beforeend', html2025);
+      }
+
+      // Render 2027-2028 Milestones & Hosted Events
+      if (events2027_2028.length > 0 || currentYear >= 2027) {
+        wrap2027.style.display = 'block';
+        if (events2027_2028.length > 0) {
+          timeline2027.innerHTML = events2027_2028.map((ev, idx) =>
+            buildMilestoneItemHtml(ev, idx % 2 === 0 ? 'left' : 'right')
+          ).join('');
+        } else {
+          timeline2027.innerHTML = `
+            <div class="timeline-item left" data-animate="timeline">
+              <div class="timeline-dot"></div>
+              <div class="glass-card timeline-content">
+                <span class="timeline-year">2027 – 2028</span>
+                <h4>New Academic Session</h4>
+                <p>Hosted workshops, research symposia, and competitions for 2027 – 2028 will appear here automatically as they are scheduled.</p>
+              </div>
+            </div>
+          `;
+        }
+      }
+
+      // Render 2029+ Milestones automatically if scheduled
+      if (eventsFuture.length > 0 && wrapFuture && timelineFuture) {
+        wrapFuture.style.display = 'block';
+        const firstYear = parseInt(String(eventsFuture[0].eventDate || '').slice(0, 4), 10) || 2029;
+        if (headingFuture) headingFuture.textContent = `${firstYear} – ${firstYear + 1} Hosted Events & Milestones`;
+        timelineFuture.innerHTML = eventsFuture.map((ev, idx) =>
+          buildMilestoneItemHtml(ev, idx % 2 === 0 ? 'left' : 'right')
+        ).join('');
+      }
+    }
+
     // Load Live College Events into #events section
     async function loadWebsiteEvents() {
       const grid = document.getElementById('eventsGrid');
@@ -2101,7 +2252,7 @@
       if (!grid) return;
 
       try {
-        const data = await apiRequest('/api/events');
+        const data = await fetchPublicEvents();
         const events = data.events || [];
         if (events.length === 0) {
           grid.innerHTML = '<div class="glass-card" style="padding:2rem; text-align:center; color:var(--text-muted);">No upcoming college events posted right now. Check back soon!</div>';
@@ -2141,6 +2292,9 @@
         grid.innerHTML = '';
       }
     }
+
+    // Always populate Milestone / Legacy section with all hosted events + auto 2027-2028 handling
+    loadLegacyMilestones();
 
     // Stage 1: Show Student Register button if student has mailed the club
     if (localStorage.getItem('pharmentia_mail_sent') === '1') {
