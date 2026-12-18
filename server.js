@@ -927,6 +927,26 @@ function sendEventPassAutoReply(reg) {
     return sendAutoReplyEmail({ to: reg.email, subject, text, html });
 }
 
+// Google Sheets Auto-Sync Webhook (set GOOGLE_SHEET_WEBHOOK_URL in Render Environment)
+const GOOGLE_SHEET_WEBHOOK_URL = (process.env.GOOGLE_SHEET_WEBHOOK_URL || '').trim();
+
+async function syncToGoogleSheet(payload) {
+    if (!GOOGLE_SHEET_WEBHOOK_URL) return false;
+    try {
+        const res = await fetch(GOOGLE_SHEET_WEBHOOK_URL, {
+            method: 'POST',
+            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+            body: JSON.stringify(payload),
+            signal: AbortSignal.timeout(7000)
+        });
+        console.log(`📊 Google Sheet sync (${payload.type}): HTTP ${res.status}`);
+        return res.ok;
+    } catch (err) {
+        console.error('⚠️ Google Sheet sync error:', err.message);
+        return false;
+    }
+}
+
 // Public Events Endpoints
 app.get('/api/events', async (req, res) => {
     try {
@@ -1026,12 +1046,15 @@ app.post('/api/events/:id/register', async (req, res) => {
             venue: event.venue,
             fullName,
             email,
+            phone,
             collegeName,
             yearOfStudy,
             studentId,
-            teamName
+            teamName,
+            teamMembers
         };
         const autoReplySent = await sendEventPassAutoReply(registrationPayload);
+        syncToGoogleSheet({ type: 'event_registration', ...registrationPayload });
 
         res.status(201).json({
             message: 'Registration confirmed!',
@@ -1120,6 +1143,13 @@ app.post('/api/events', requireAdmin, async (req, res) => {
             d.isOpen, d.status, d.publishAt, d.regOpensAt, d.regClosesAt, d.scheduleItems
         ]);
         const created = await dbGetAsync('SELECT * FROM events WHERE id = ?', [result.lastID]);
+        syncToGoogleSheet({
+            type: 'event_created',
+            eventTitle: created.title,
+            eventDate: created.eventDate,
+            eventTime: created.eventTime,
+            venue: created.venue
+        });
         res.status(201).json({ message: 'Event saved!', event: decorateEvent(created) });
     } catch (err) {
         res.status(500).json({ error: 'Failed to create event.' });
@@ -1273,6 +1303,7 @@ app.post('/api/students/register', async (req, res) => {
         };
         const token = jwt.sign({ id: student.id, email, role: 'student' }, JWT_SECRET, { expiresIn: '7d' });
         const autoReplySent = await sendClubWelcomeAutoReply(student);
+        syncToGoogleSheet({ type: 'club_member', ...student });
         res.status(201).json({
             message: 'Student account registered successfully!',
             autoReplySent,
