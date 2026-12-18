@@ -1163,7 +1163,10 @@ app.put('/api/events/:id', requireAdmin, async (req, res) => {
     if (parsed.error) return res.status(400).json({ error: parsed.error });
     const d = parsed.data;
     try {
-        const result = await dbRunAsync(`
+        const previous = await dbGetAsync('SELECT id, title FROM events WHERE id = ?', [eventId]);
+        if (!previous) return res.status(404).json({ error: 'Event not found.' });
+
+        await dbRunAsync(`
             UPDATE events SET
                 title = ?, category = ?, eventDate = ?, endDate = ?, startTime = ?, endTime = ?, eventTime = ?,
                 venue = ?, description = ?, guidelines = ?, posterUrl = ?, maxSeats = ?, isTeamEvent = ?,
@@ -1175,8 +1178,15 @@ app.put('/api/events/:id', requireAdmin, async (req, res) => {
             d.isOpen, d.status, d.publishAt, d.regOpensAt, d.regClosesAt, d.scheduleItems,
             eventId
         ]);
-        if (result.changes === 0) return res.status(404).json({ error: 'Event not found.' });
         const updated = await dbGetAsync('SELECT * FROM events WHERE id = ?', [eventId]);
+        syncToGoogleSheet({
+            type: 'event_renamed',
+            oldTitle: previous.title,
+            eventTitle: updated.title,
+            eventDate: updated.eventDate,
+            eventTime: updated.eventTime,
+            venue: updated.venue
+        });
         res.json({ message: 'Event schedule updated!', event: decorateEvent(updated) });
     } catch (err) {
         res.status(500).json({ error: 'Failed to update event.' });
@@ -1201,9 +1211,14 @@ app.delete('/api/events/:id', requireAdmin, async (req, res) => {
     const eventId = Number(req.params.id);
     if (!Number.isInteger(eventId) || eventId <= 0) return res.status(400).json({ error: 'Invalid event ID.' });
     try {
+        const event = await dbGetAsync('SELECT id, title FROM events WHERE id = ?', [eventId]);
+        if (!event) return res.status(404).json({ error: 'Event not found.' });
         await dbRunAsync('DELETE FROM event_registrations WHERE eventId = ?', [eventId]);
-        const result = await dbRunAsync('DELETE FROM events WHERE id = ?', [eventId]);
-        if (result.changes === 0) return res.status(404).json({ error: 'Event not found.' });
+        await dbRunAsync('DELETE FROM events WHERE id = ?', [eventId]);
+        syncToGoogleSheet({
+            type: 'event_deleted',
+            eventTitle: event.title
+        });
         res.json({ message: 'Event deleted.' });
     } catch (err) {
         res.status(500).json({ error: 'Failed to delete event.' });
